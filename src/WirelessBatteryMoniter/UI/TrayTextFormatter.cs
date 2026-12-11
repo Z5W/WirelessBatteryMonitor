@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Collections.Generic;
 using WirelessBatteryMoniter.Models;
@@ -12,7 +12,7 @@ namespace WirelessBatteryMoniter.UI
         internal static string DeviceType(string name)
         {
             string n = (name ?? "").ToLowerInvariant();
-            if (new[] { "headphone", "headset", "耳机", "wh-", "airpods", "buds" }.Any(n.Contains)) return "耳机";
+            if (new[] { "moondrop gm01", "headphone", "headset", "耳机", "wh-", "airpods", "buds" }.Any(n.Contains)) return "耳机";
             if (new[] { "keyboard", "键盘", "keychron", "rs7", "f87", "k3" }.Any(n.Contains)) return "键盘";
             if (new[] { "xbox", "controller", "手柄", "dualsense", "gamepad" }.Any(n.Contains)) return "手柄";
             if (new[] { "mouse", "鼠标", "mx master", "g502", "g304", "viper", "superstrike", "superlight", "pro x" }.Any(n.Contains)) return "鼠标";

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
@@ -206,6 +206,26 @@ namespace WirelessBatteryMoniter
 
         private static void RunRegressionChecks(Action<string, bool> check)
         {
+            var gm = new HidDeviceInfo {VendorId=0x35D8,ProductId=0x0133,UsagePage=12,Usage=1,InputReportLength=64,OutputReportLength=64};
+            check("GM01 battery interface accepted", HidBatteryProvider.IsCandidate(gm));
+            gm.UsagePage=0xFF02;gm.Usage=2;
+            check("GM01 control collection rejected", !HidBatteryProvider.IsCandidate(gm));
+            gm.UsagePage=12;gm.Usage=1;gm.InputReportLength=3;gm.OutputReportLength=0;
+            check("GM01 volume collection rejected", !HidBatteryProvider.IsCandidate(gm));
+            gm.InputReportLength=64;gm.OutputReportLength=64;gm.ProductId=0x0134;
+            check("unknown Moondrop model rejected", !HidBatteryProvider.IsCandidate(gm));
+            byte[] gmReply=new byte[64];gmReply[0]=0x4B;gmReply[1]=0x80;gmReply[2]=0x27;gmReply[3]=6;gmReply[8]=1;gmReply[9]=90;
+            int gmLevel;
+            check("GM01 hardware reply reports 90 percent",HidBatteryProvider.TryParseMoondropBattery(gmReply,out gmLevel)&&gmLevel==90);
+            gmReply[9]=0;check("GM01 zero is valid",HidBatteryProvider.TryParseMoondropBattery(gmReply,out gmLevel)&&gmLevel==0);
+            gmReply[9]=100;check("GM01 full is valid",HidBatteryProvider.TryParseMoondropBattery(gmReply,out gmLevel)&&gmLevel==100);
+            gmReply[9]=101;check("GM01 invalid percentage rejected",!HidBatteryProvider.TryParseMoondropBattery(gmReply,out gmLevel));
+            gmReply[9]=90;gmReply[8]=0;check("GM01 offline reply is not fresh",!HidBatteryProvider.TryParseMoondropBattery(gmReply,out gmLevel));
+            gmReply[8]=1;gmReply[2]=0x31;check("GM01 other command rejected",!HidBatteryProvider.TryParseMoondropBattery(gmReply,out gmLevel));
+            gmReply[2]=0x27;gmReply[3]=0;check("GM01 malformed payload rejected",!HidBatteryProvider.TryParseMoondropBattery(gmReply,out gmLevel));
+            check("GM01 short and missing replies rejected",!HidBatteryProvider.TryParseMoondropBattery(new byte[9],out gmLevel)&&!HidBatteryProvider.TryParseMoondropBattery(null,out gmLevel));
+            check("GM01 displays headset type",TrayTextFormatter.DeviceType("MOONDROP GM01 Pro")=="耳机");
+
             int adcLevel; BatteryChargeState adcCharge;
             check("ADC valid voltage and charging flags",HidBatteryProvider.TryParseAdcBattery(new byte[]{0x0F,0xA0,3},out adcLevel,out adcCharge) && adcLevel>0 && adcCharge==BatteryChargeState.Charging);
             check("ADC unavailable report rejected",!HidBatteryProvider.TryParseAdcBattery(new byte[]{0x0F,0xA0,2},out adcLevel,out adcCharge));

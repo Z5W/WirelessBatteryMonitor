@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -89,6 +89,11 @@ namespace WirelessBatteryMoniter.Services
                 {
                     List<DeviceBatteryInfo> found = new List<DeviceBatteryInfo>();
                     if (_readGroup!=null) found.AddRange(_readGroup(entry.Value));
+                    else if (IsMoondropReceiver(entry.Value[0]))
+                    {
+                        var headset = TryMoondrop(entry.Value);
+                        if (headset != null) found.Add(headset);
+                    }
                     else if (entry.Value[0].VendorId == 0x046D)
                         found.AddRange(TryLogitech(entry.Value));
                     else
@@ -129,7 +134,7 @@ namespace WirelessBatteryMoniter.Services
         internal static bool IsCandidate(HidDeviceInfo info)
         {
             // This receiver has only a Feature Report on its vendor interface.
-            if (IsXinmengReceiver(info)) return true;
+            if (IsXinmengReceiver(info) || IsMoondropReceiver(info)) return true;
             if (info.OutputReportLength <= 0) return false;
 
             bool atk = (info.VendorId == 0x373B || info.VendorId == 0x3554)
@@ -149,6 +154,50 @@ namespace WirelessBatteryMoniter.Services
                 && info.OutputReportLength >= 7;
 
             return atk || compx || logitech;
+        }
+
+        internal static bool IsMoondropReceiver(HidDeviceInfo info)
+        {
+            // GM01 Pro: verified consumer battery collection, NOT the FF02 control
+            // collection or the 3-byte volume/telephony collections on the same receiver.
+            return info.VendorId == 0x35D8 && info.ProductId == 0x0133
+                && info.UsagePage == 0x000C && info.Usage == 1
+                && info.InputReportLength == 64 && info.OutputReportLength == 64;
+        }
+
+        internal static bool TryParseMoondropBattery(byte[] reply, out int level)
+        {
+            level = 0;
+            // WalkPlay read reply: 4B 80 27, six payload bytes, RF link, percentage.
+            // No reply or a down link is not a new battery reading. Charging is unknown.
+            if (reply == null || reply.Length != 64 || reply[0] != 0x4B
+                || reply[1] != 0x80 || reply[2] != 0x27 || reply[3] != 6
+                || reply[8] != 1 || reply[9] > 100) return false;
+            level = reply[9];
+            return true;
+        }
+
+        private DeviceBatteryInfo TryMoondrop(List<HidDeviceInfo> group)
+        {
+            var candidates = group.Where(IsMoondropReceiver).ToList();
+            if (candidates.Count != 1) return null;
+            var info = candidates[0];
+            using (var device = new HidDevice(info.Path, _scanToken))
+            {
+                // Only the read-only battery command; never send configuration/OTA commands.
+                byte[] query = new byte[64];
+                query[0] = 0x4B; query[1] = 0x80; query[2] = 0x27;
+                device.Write(query, 500);
+                for (int attempt = 0; attempt < 8; attempt++)
+                {
+                    _scanToken.ThrowIfCancellationRequested();
+                    byte[] reply = device.Read(64, 150);
+                    int level;
+                    if (TryParseMoondropBattery(reply, out level))
+                        return MakeDevice(info, "MOONDROP GM01 Pro", level, "moondrop-headset");
+                }
+            }
+            return null;
         }
 
         private static bool IsXinmengReceiver(HidDeviceInfo info)

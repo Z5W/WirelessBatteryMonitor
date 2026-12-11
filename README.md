@@ -3,7 +3,7 @@
 
 ## 程序简介
 
-Windows 10/11 无线设备电量工具，当前版本 **1.4.1**（2026-11-26）。
+Windows 10/11 无线设备电量工具，当前版本 **1.5.0**（2026-12-11）。
 
 [下载最新版本](https://github.com/Z5W/WirelessBatteryMonitor/releases/latest) · [用户说明](docs/user/README.md) · [更新日志](CHANGELOG.md)
 
@@ -19,11 +19,12 @@ Windows 10/11 无线设备电量工具，当前版本 **1.4.1**（2026-11-26）�
 
 升级前请从托盘菜单或主窗口点击“退出”；关闭窗口只会隐藏程序。随后解压完整发布包，运行 `Start.cmd`。
 
-开发者可使用 `build.ps1 -FrameworkCompiler -VersionedOutput` 生成独立目录 `dist/v1.4.1/`；构建时可以保留旧程序运行，安装升级前仍须退出。详见 [开发与发布流程](docs/development/WORKFLOW.md)。
+开发者可使用 `build.ps1 -FrameworkCompiler -VersionedOutput` 生成独立目录 `dist/v1.5.0/`；构建时可以保留旧程序运行，安装升级前仍须退出。详见 [开发与发布流程](docs/development/WORKFLOW.md)。
 
 ## 支持范围与限制
 
 - 历史实机验证：罗技 `046D:C54D` 接收器、PRO X2 SUPERSTRIKE；另有 PRO X 2、PRO X2 SUPERSTRIKE 与 XINMENG `3151:5045` 接收器鼠标同时读取的[验证记录](docs/validation/reports/validation-xinmeng.md)。不代表本版本已重新验证所有设备。
+- 2026-12-11 开发阶段实机验证：MOONDROP GM01 Pro `35D8:0133` 2.4G 接收器，支持设备原生百分比；充电状态未知。仅接入该型号的 64 字节 consumer 电量接口。
 - 已实现但需真实设备验证：BLE 标准电池服务、经典蓝牙属性读取、其他罗技型号、ATK/VXE/CompX 协议、多接收器和单接收器多设备。
 - 部分协议只提供电压或粗略档位，显示百分比可能是估算，不代表设备原生精确百分比。
 - 缺少电量协议的设备不会自动变得可读取。暂不支持耳机左右耳/充电盒分别显示。
@@ -52,13 +53,19 @@ artifacts/              本地产物，不提交、不打包
   tests/                当前测试输出
   temp/                 构建临时文件
   archive/              迁移前的历史产物与临时资料
-dist/v1.4.1/            当前可交付文件与压缩包
+dist/v1.5.0/            当前可交付文件与压缩包
 .tools/                 本地工具链和依赖缓存
 ```
 
 文档入口：[资料索引](docs/README.md)。
 
 ## 更新记录
+
+### 1.5.0 更新
+
+- 新增 MOONDROP GM01 Pro 电量读取，仅匹配已接入的 2.4G 接收器接口。
+- 最近 7 天电量历史、趋势与明细；HID 接收器并行隔离及独立重试。
+- 修复扫描完成时间、查询状态与逐设备提醒阈值；增加 Windows 自动构建与回归检查。
 
 ### 1.4.1 更新
 

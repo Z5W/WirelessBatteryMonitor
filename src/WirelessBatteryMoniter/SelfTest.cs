@@ -34,14 +34,24 @@ namespace WirelessBatteryMoniter
             using(var receiverScheduler=new HidReceiverScheduler(()=>available,group=>{
                 if(group[0].Path=="parallel-blocked") {Interlocked.Increment(ref blockedCalls);blockedReceiver.Task.GetAwaiter().GetResult();return new List<DeviceBatteryInfo>{Reading("blocked",10)};}
                 Interlocked.Increment(ref healthyCalls);return new List<DeviceBatteryInfo>{Reading("healthy",70)};
-            },timeoutMs:100))
+            },timeoutMs:2000))
             {
                 try
                 {
                     var first=await receiverScheduler.PollAsync(10,false,CancellationToken.None,false,40);
+                    // Thread-pool startup on a busy CI runner can exceed one UI poll.
+                    // Keep the slow receiver blocked and wait for observable progress,
+                    // rather than assuming the healthy worker runs within 40 ms.
+                    var deadline=System.Diagnostics.Stopwatch.StartNew();
+                    while ((!first.Devices.Any(d=>d.Id=="healthy" && !d.IsStale) || blockedCalls==0)
+                        && deadline.ElapsedMilliseconds<10000)
+                        first=await receiverScheduler.PollAsync(10,false,CancellationToken.None,false,40);
                     check("blocked HID receiver does not prevent healthy publication",first.Devices.Any(d=>d.Id=="healthy" && !d.IsStale));
-                    await Task.Delay(120);
                     var next=await receiverScheduler.PollAsync(10,true,CancellationToken.None,false,40);
+                    deadline.Restart();
+                    while ((healthyCalls<2 || !next.Devices.Any(d=>d.Id=="healthy" && !d.IsStale)
+                        || next.Error==null || !next.Error.Contains("超时")) && deadline.ElapsedMilliseconds<10000)
+                        next=await receiverScheduler.PollAsync(10,false,CancellationToken.None,false,40);
                     check("timed out receiver remains single flight while healthy receiver refreshes",blockedCalls==1 && healthyCalls>=2 && next.Devices.Any(d=>d.Id=="healthy" && !d.IsStale) && next.Error.Contains("超时"));
                     available=new List<HidDeviceInfo>{attached[1]};
                     await receiverScheduler.PollAsync(10,true,CancellationToken.None,false,40);

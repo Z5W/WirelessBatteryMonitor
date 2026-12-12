@@ -386,8 +386,15 @@ namespace WirelessBatteryMoniter.Services.Hid
 
         public byte[] GetFeature(int length)
         {
+            return GetFeature(length, 0);
+        }
+
+        public byte[] GetFeature(int length, byte reportId)
+        {
             if (_disposed) return null;
+            _cancellationToken.ThrowIfCancellationRequested();
             byte[] buffer = new byte[Math.Max(1, length)];
+            buffer[0] = reportId;
             if (!HidD_GetFeature(_handle, buffer, buffer.Length)) return null;
             return buffer;
         }

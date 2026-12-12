@@ -216,6 +216,23 @@ namespace WirelessBatteryMoniter
 
         private static void RunRegressionChecks(Action<string, bool> check)
         {
+            var soraInfo = new HidDeviceInfo {VendorId=0x1915,ProductId=0xAE1C,UsagePage=0xFFA0,Usage=1,FeatureReportLength=704};
+            check("Sora feature-only receiver accepted",HidBatteryProvider.IsCandidate(soraInfo));
+            soraInfo.ProductId=0xAE11;check("Sora unverified cable excluded",!HidBatteryProvider.IsCandidate(soraInfo));
+            soraInfo.ProductId=0xAE1C;soraInfo.UsagePage=1;check("Sora mouse collection excluded",!HidBatteryProvider.IsCandidate(soraInfo));
+            soraInfo.UsagePage=0xFFA0;soraInfo.FeatureReportLength=16;check("Sora short feature collection excluded",!HidBatteryProvider.IsCandidate(soraInfo));
+            byte[] soraReply=new byte[32];soraReply[0]=5;soraReply[1]=0x15;soraReply[4]=1;soraReply[9]=73;soraReply[12]=1;soraReply[31]=0x65;
+            int soraLevel;BatteryChargeState soraCharge;
+            check("Sora hardware reply 73 percent",HidBatteryProvider.TryParseSoraV2Battery(soraReply,out soraLevel,out soraCharge)&&soraLevel==73&&soraCharge==BatteryChargeState.NotCharging);
+            soraReply[10]=1;check("Sora charging flag",HidBatteryProvider.TryParseSoraV2Battery(soraReply,out soraLevel,out soraCharge)&&soraCharge==BatteryChargeState.Charging);
+            soraReply[9]=0;check("Sora zero encodes full",HidBatteryProvider.TryParseSoraV2Battery(soraReply,out soraLevel,out soraCharge)&&soraLevel==100);
+            soraReply[9]=101;check("Sora out of range rejected",!HidBatteryProvider.TryParseSoraV2Battery(soraReply,out soraLevel,out soraCharge));
+            soraReply[9]=73;soraReply[12]=0;check("Sora offline not fresh",!HidBatteryProvider.TryParseSoraV2Battery(soraReply,out soraLevel,out soraCharge));
+            soraReply[12]=1;soraReply[10]=2;check("Sora invalid charge rejected",!HidBatteryProvider.TryParseSoraV2Battery(soraReply,out soraLevel,out soraCharge));
+            soraReply[10]=0;soraReply[1]=0x16;check("Sora wrong command rejected",!HidBatteryProvider.TryParseSoraV2Battery(soraReply,out soraLevel,out soraCharge));
+            check("Sora short or null reply rejected",!HidBatteryProvider.TryParseSoraV2Battery(new byte[12],out soraLevel,out soraCharge)&&!HidBatteryProvider.TryParseSoraV2Battery(null,out soraLevel,out soraCharge));
+            check("Sora displayed as mouse",TrayTextFormatter.DeviceType("Ninjutso Sora V2")=="鼠标");
+
             var gm = new HidDeviceInfo {VendorId=0x35D8,ProductId=0x0133,UsagePage=12,Usage=1,InputReportLength=64,OutputReportLength=64};
             check("GM01 battery interface accepted", HidBatteryProvider.IsCandidate(gm));
             gm.UsagePage=0xFF02;gm.Usage=2;

@@ -15,7 +15,7 @@ namespace WirelessBatteryMoniter.UI
             if (new[] { "moondrop gm01", "headphone", "headset", "耳机", "wh-", "airpods", "buds" }.Any(n.Contains)) return "耳机";
             if (new[] { "keyboard", "键盘", "keychron", "rs7", "f87", "k3" }.Any(n.Contains)) return "键盘";
             if (new[] { "xbox", "controller", "手柄", "dualsense", "gamepad" }.Any(n.Contains)) return "手柄";
-            if (new[] { "mouse", "鼠标", "mx master", "g502", "g304", "viper", "superstrike", "superlight", "pro x" }.Any(n.Contains)) return "鼠标";
+            if (new[] { "ninjutso sora v2", "mouse", "鼠标", "mx master", "g502", "g304", "viper", "superstrike", "superlight", "pro x" }.Any(n.Contains)) return "鼠标";
             return "设备";
         }
 

@@ -89,6 +89,11 @@ namespace WirelessBatteryMoniter.Services
                 {
                     List<DeviceBatteryInfo> found = new List<DeviceBatteryInfo>();
                     if (_readGroup!=null) found.AddRange(_readGroup(entry.Value));
+                    else if (IsSoraV2Receiver(entry.Value[0]))
+                    {
+                        var mouse = TrySoraV2(entry.Value);
+                        if (mouse != null) found.Add(mouse);
+                    }
                     else if (IsMoondropReceiver(entry.Value[0]))
                     {
                         var headset = TryMoondrop(entry.Value);
@@ -134,7 +139,7 @@ namespace WirelessBatteryMoniter.Services
         internal static bool IsCandidate(HidDeviceInfo info)
         {
             // This receiver has only a Feature Report on its vendor interface.
-            if (IsXinmengReceiver(info) || IsMoondropReceiver(info)) return true;
+            if (IsXinmengReceiver(info) || IsMoondropReceiver(info) || IsSoraV2Receiver(info)) return true;
             if (info.OutputReportLength <= 0) return false;
 
             bool atk = (info.VendorId == 0x373B || info.VendorId == 0x3554)
@@ -154,6 +159,51 @@ namespace WirelessBatteryMoniter.Services
                 && info.OutputReportLength >= 7;
 
             return atk || compx || logitech;
+        }
+
+        internal static bool IsSoraV2Receiver(HidDeviceInfo info)
+        {
+            // Only the verified Sora V2 1K wireless receiver. Its maximum feature
+            // length is 704, but the status report (ID 5) is 32 bytes.
+            return info.VendorId == 0x1915 && info.ProductId == 0xAE1C
+                && info.UsagePage == 0xFFA0 && info.Usage == 1
+                && info.FeatureReportLength >= 32;
+        }
+
+        internal static bool TryParseSoraV2Battery(byte[] reply, out int level, out BatteryChargeState charge)
+        {
+            level = 0; charge = BatteryChargeState.Unknown;
+            if (reply == null || reply.Length != 32 || reply[0] != 5 || reply[1] != 0x15
+                || reply[9] > 100 || reply[10] > 1 || reply[12] != 1) return false;
+            // This protocol encodes full battery as zero; it is not an empty reading.
+            level = reply[9] == 0 ? 100 : reply[9];
+            charge = reply[10] == 1 ? BatteryChargeState.Charging : BatteryChargeState.NotCharging;
+            return true;
+        }
+
+        private DeviceBatteryInfo TrySoraV2(List<HidDeviceInfo> group)
+        {
+            var candidates = group.Where(IsSoraV2Receiver).ToList();
+            if (candidates.Count != 1) return null;
+            var info = candidates[0];
+            using (var device = new HidDevice(info.Path, _scanToken))
+            {
+                // NinjaForce status read only; no configuration or pairing commands.
+                byte[] query = new byte[32];query[0] = 5;query[1] = 0x15;query[4] = 1;
+                for (int attempt = 0; attempt < 3; attempt++)
+                {
+                    _scanToken.ThrowIfCancellationRequested();
+                    if (!device.SetFeature(query)) return null;
+                    if (_scanToken.WaitHandle.WaitOne(20)) _scanToken.ThrowIfCancellationRequested();
+                    byte[] reply = device.GetFeature(32, 5);
+                    _scanToken.ThrowIfCancellationRequested();
+                    int level; BatteryChargeState charge;
+                    if (TryParseSoraV2Battery(reply, out level, out charge))
+                        return MakeDevice(info, "Ninjutso Sora V2", level, "sora-v2", BatteryReadingSource.DeviceReported, charge);
+                    if (_scanToken.WaitHandle.WaitOne(90)) _scanToken.ThrowIfCancellationRequested();
+                }
+            }
+            return null;
         }
 
         internal static bool IsMoondropReceiver(HidDeviceInfo info)

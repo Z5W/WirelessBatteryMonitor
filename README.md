@@ -3,7 +3,7 @@
 
 ## 程序简介
 
-Windows 10/11 无线设备电量工具，当前版本 **1.5.0**（2026-12-11）。
+Windows 10/11 无线设备电量工具，当前版本 **1.5.1**（2026-12-12）。
 
 [下载最新版本](https://github.com/Z5W/WirelessBatteryMonitor/releases/latest) · [用户说明](docs/user/README.md) · [更新日志](CHANGELOG.md)
 
@@ -19,7 +19,7 @@ Windows 10/11 无线设备电量工具，当前版本 **1.5.0**（2026-12-11）�
 
 升级前请从托盘菜单或主窗口点击“退出”；关闭窗口只会隐藏程序。随后解压完整发布包，运行 `Start.cmd`。
 
-开发者可使用 `build.ps1 -FrameworkCompiler -VersionedOutput` 生成独立目录 `dist/v1.5.0/`；构建时可以保留旧程序运行，安装升级前仍须退出。详见 [开发与发布流程](docs/development/WORKFLOW.md)。
+开发者可使用 `build.ps1 -FrameworkCompiler -VersionedOutput` 生成独立目录 `dist/v1.5.1/`；构建时可以保留旧程序运行，安装升级前仍须退出。详见 [开发与发布流程](docs/development/WORKFLOW.md)。
 
 ## 支持范围与限制
 
@@ -33,6 +33,9 @@ Windows 10/11 无线设备电量工具，当前版本 **1.5.0**（2026-12-11）�
 - UI 使用 WinForms，设备卡片随窗口宽度切换单列/双列；高 DPI 清晰度、跨屏布局仍需真实多显示器验证。
 
 逐设备设置、连接未知/缓存、电量精度和充电提醒的详细行为见 [用户说明](docs/user/README.md)。
+
+### Ninjutso Sora V2 2.4G 支持
+已实机验证 `1915:AE1C` 1K 接收器的电量与未充电状态。仅查询 `FFA0:0001` Feature Report 5 的状态命令，支持原生百分比，静默或无效返回沿用缓存机制，不作为新读数。充电标志解码已做合成测试；USB 线缆、8K 接收器及其他 Ninjutso 型号未纳入本次支持。
 
 ## 目录导航
 
@@ -53,13 +56,17 @@ artifacts/              本地产物，不提交、不打包
   tests/                当前测试输出
   temp/                 构建临时文件
   archive/              迁移前的历史产物与临时资料
-dist/v1.5.0/            当前可交付文件与压缩包
+dist/v1.5.1/            当前可交付文件与压缩包
 .tools/                 本地工具链和依赖缓存
 ```
 
 文档入口：[资料索引](docs/README.md)。
 
 ## 更新记录
+
+### 1.5.1 更新
+
+- 新增 Ninjutso Sora V2 1K 接收器电量读取与充电标志解析；扩展指定报告编号的 HID Feature 查询。
 
 ### 1.5.0 更新
 

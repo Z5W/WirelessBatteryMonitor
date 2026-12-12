@@ -1,4 +1,4 @@
-﻿# WirelessBatteryMoniter 1.5.0
+﻿# WirelessBatteryMoniter 1.5.1
 
 Windows 10 1809+ / Windows 11 无线设备电量监控工具，需要 .NET Framework 4.8。
 
@@ -83,3 +83,8 @@ HID 无有效读数的退避按物理接收器保存，罗技配对设备进一�
 ### MOONDROP GM01 Pro 耳机
 
 支持通过 `35D8:0133` 2.4G 接收器读取原生电量百分比，已于 2026-12-11 实机验证。耳机需开机并与接收器建立无线连接；无有效回复时不生成新读数，已有读数按缓存保留。暂不推测充电状态，也不宣称支持其他 MOONDROP 型号或 USB 线缆电量。
+
+
+### Ninjutso Sora V2 2.4G 支持
+
+已实机验证 `1915:AE1C` 1K 接收器的电量与未充电状态。仅查询 `FFA0:0001` Feature Report 5 的状态命令，支持原生百分比，静默或无效返回沿用缓存机制，不作为新读数。充电标志解码已做合成测试；USB 线缆、8K 接收器及其他 Ninjutso 型号未纳入本次支持。
